@@ -1,0 +1,1891 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>星幕突击</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --cyan: #30f7ff;
+      --pink: #ff3df2;
+      --gold: #ffd166;
+      --green: #65ff9f;
+      --ink: #07111f;
+      --panel: rgba(8, 17, 31, .66);
+      --line: rgba(118, 227, 255, .28);
+      font-family: Inter, "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 18% 16%, rgba(255, 61, 242, .22), transparent 28%),
+        radial-gradient(circle at 82% 18%, rgba(48, 247, 255, .18), transparent 30%),
+        linear-gradient(180deg, #030613 0%, #07111f 52%, #12071f 100%);
+      color: white;
+      user-select: none;
+      touch-action: none;
+    }
+
+    #game {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      cursor: crosshair;
+    }
+
+    .hud {
+      position: fixed;
+      inset: 16px 16px auto 16px;
+      z-index: 2;
+      display: grid;
+      grid-template-columns: minmax(230px, 1fr) auto minmax(230px, 1fr);
+      align-items: start;
+      gap: 16px;
+      pointer-events: none;
+    }
+
+    .brand,
+    .stats,
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, .25), inset 0 0 28px rgba(48, 247, 255, .06);
+      backdrop-filter: blur(16px);
+    }
+
+    .brand {
+      justify-self: start;
+      width: min(390px, 38vw);
+      padding: 14px 16px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(24px, 3.2vw, 48px);
+      line-height: .95;
+      letter-spacing: 0;
+      text-shadow: 0 0 20px rgba(48, 247, 255, .85), 0 0 34px rgba(255, 61, 242, .5);
+    }
+
+    .brand p {
+      margin: 8px 0 0;
+      color: rgba(235, 251, 255, .76);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .stats {
+      min-width: 230px;
+      padding: 12px 14px;
+      text-align: center;
+    }
+
+    .score {
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(32px, 5vw, 72px);
+      line-height: .95;
+      color: var(--cyan);
+      text-shadow: 0 0 22px rgba(48, 247, 255, .8);
+    }
+
+    .meta {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 8px;
+      color: rgba(255, 255, 255, .72);
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .panel {
+      justify-self: end;
+      width: min(360px, 35vw);
+      padding: 12px 14px;
+    }
+
+    .bar-label {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      color: rgba(255, 255, 255, .78);
+      font-size: 13px;
+    }
+
+    .bar {
+      height: 10px;
+      border: 1px solid rgba(255, 255, 255, .22);
+      background: rgba(255, 255, 255, .08);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .bar span {
+      display: block;
+      width: 0%;
+      height: 100%;
+      transition: width .12s linear;
+    }
+
+    .charge-fill {
+      background: linear-gradient(90deg, var(--cyan), var(--green), var(--gold));
+      box-shadow: 0 0 20px rgba(101, 255, 159, .7);
+    }
+
+    .xp-fill {
+      background: linear-gradient(90deg, #7c5cff, var(--pink), var(--gold));
+      box-shadow: 0 0 20px rgba(255, 61, 242, .7);
+    }
+
+    .xp-wrap {
+      margin-top: 12px;
+    }
+
+    .center {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      pointer-events: none;
+    }
+
+    .modal {
+      width: min(760px, calc(100vw - 36px));
+      padding: 26px;
+      border: 1px solid rgba(48, 247, 255, .42);
+      border-radius: 8px;
+      background: rgba(5, 10, 22, .82);
+      box-shadow: 0 0 80px rgba(48, 247, 255, .18), inset 0 0 36px rgba(255, 61, 242, .08);
+      backdrop-filter: blur(18px);
+      text-align: center;
+      pointer-events: auto;
+    }
+
+    .modal h2 {
+      margin: 0 0 12px;
+      font-size: clamp(30px, 7vw, 64px);
+      line-height: 1;
+      letter-spacing: 0;
+      color: #fff;
+      text-shadow: 0 0 18px var(--cyan), 0 0 36px var(--pink);
+    }
+
+    .modal p {
+      margin: 0 auto 20px;
+      max-width: 42rem;
+      color: rgba(238, 250, 255, .78);
+      line-height: 1.7;
+      font-size: 14px;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: center;
+    }
+
+    button {
+      appearance: none;
+      min-width: 148px;
+      min-height: 44px;
+      border: 1px solid rgba(255, 255, 255, .24);
+      border-radius: 8px;
+      background: linear-gradient(135deg, rgba(48, 247, 255, .95), rgba(255, 61, 242, .9));
+      color: #03101b;
+      font-weight: 800;
+      font-size: 15px;
+      letter-spacing: 0;
+      box-shadow: 0 14px 32px rgba(48, 247, 255, .25);
+      cursor: pointer;
+    }
+
+    button.secondary {
+      background: rgba(255, 255, 255, .08);
+      color: #eafcff;
+    }
+
+    .upgrade-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .upgrade-card {
+      min-width: 0;
+      min-height: 168px;
+      padding: 16px;
+      border: 1px solid rgba(255, 255, 255, .18);
+      border-radius: 8px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .04)),
+        rgba(7, 17, 31, .9);
+      color: white;
+      text-align: left;
+      box-shadow: inset 0 0 28px rgba(48, 247, 255, .08), 0 18px 34px rgba(0, 0, 0, .25);
+      transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
+    }
+
+    .upgrade-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(48, 247, 255, .75);
+      box-shadow: inset 0 0 34px rgba(48, 247, 255, .12), 0 22px 42px rgba(48, 247, 255, .16);
+    }
+
+    .upgrade-icon {
+      width: 42px;
+      height: 42px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 12px;
+      border: 1px solid rgba(255, 255, 255, .22);
+      border-radius: 8px;
+      background: rgba(48, 247, 255, .12);
+      font-size: 24px;
+      line-height: 1;
+    }
+
+    .upgrade-name {
+      margin-bottom: 8px;
+      font-size: 18px;
+      font-weight: 900;
+      color: #eaffff;
+    }
+
+    .upgrade-desc {
+      color: rgba(235, 251, 255, .76);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .upgrade-level {
+      margin-top: 12px;
+      color: var(--gold);
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    .home {
+      display: grid;
+      grid-template-columns: minmax(210px, .8fr) minmax(320px, 1.2fr);
+      gap: 16px;
+      margin-top: 18px;
+      text-align: left;
+    }
+
+    .account-card,
+    .attr-panel {
+      min-width: 0;
+      padding: 16px;
+      border: 1px solid rgba(255, 255, 255, .16);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, .06);
+      box-shadow: inset 0 0 26px rgba(48, 247, 255, .06);
+    }
+
+    .account-title {
+      font-size: 13px;
+      color: rgba(235, 251, 255, .68);
+    }
+
+    .account-level {
+      margin: 6px 0 10px;
+      font-size: 34px;
+      font-weight: 900;
+      color: var(--cyan);
+      text-shadow: 0 0 18px rgba(48, 247, 255, .64);
+    }
+
+    .account-points {
+      margin-top: 12px;
+      color: var(--gold);
+      font-size: 15px;
+      font-weight: 900;
+    }
+
+    .attr-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .attr-card {
+      min-width: 0;
+      min-height: 86px;
+      padding: 11px;
+      border: 1px solid rgba(255, 255, 255, .14);
+      border-radius: 8px;
+      background: rgba(3, 10, 22, .58);
+      color: white;
+      text-align: left;
+      box-shadow: none;
+    }
+
+    .attr-card.active,
+    .attr-card:hover {
+      border-color: rgba(255, 209, 102, .72);
+      box-shadow: inset 0 0 18px rgba(255, 209, 102, .09);
+    }
+
+    .attr-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+      font-size: 12px;
+      color: rgba(235, 251, 255, .74);
+    }
+
+    .attr-value {
+      margin-top: 8px;
+      font-size: 21px;
+      font-weight: 900;
+      color: #fff;
+    }
+
+    .attr-detail {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, .12);
+      color: rgba(235, 251, 255, .78);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+
+    .attr-actions {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      margin-top: 12px;
+    }
+
+    .attr-actions button {
+      min-width: 112px;
+      min-height: 38px;
+      font-size: 13px;
+    }
+
+    .tips {
+      position: fixed;
+      left: 16px;
+      right: 16px;
+      bottom: 14px;
+      z-index: 2;
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+
+    .tip {
+      padding: 8px 10px;
+      border: 1px solid rgba(255, 255, 255, .16);
+      border-radius: 8px;
+      background: rgba(5, 10, 22, .5);
+      color: rgba(238, 250, 255, .72);
+      backdrop-filter: blur(10px);
+      font-size: 12px;
+    }
+
+    .hide {
+      display: none;
+    }
+
+    @media (max-width: 800px) {
+      .hud {
+        inset: 10px 10px auto 10px;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+
+      .brand {
+        width: auto;
+        grid-column: 1 / -1;
+        padding: 10px 12px;
+      }
+
+      .brand p {
+        display: none;
+      }
+
+      .stats,
+      .panel {
+        width: auto;
+        min-width: 0;
+        padding: 10px;
+      }
+
+      .score {
+        font-size: 34px;
+      }
+
+      .meta {
+        gap: 8px;
+        font-size: 11px;
+      }
+
+      .upgrade-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .home {
+        grid-template-columns: 1fr;
+      }
+
+      .attr-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .upgrade-card {
+        min-height: 120px;
+      }
+
+      .tips {
+        bottom: 10px;
+      }
+
+      .tip {
+        font-size: 11px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game" aria-label="星幕突击弹幕打飞机小游戏"></canvas>
+
+  <div class="hud">
+    <section class="brand" aria-label="游戏标题">
+      <h1>星幕突击</h1>
+      <p>击落敌机拾取经验，升级后从三张改装卡里选一张，把飞机养成离谱火力。</p>
+    </section>
+
+    <section class="stats" aria-label="得分面板">
+      <div class="score" id="score">0</div>
+      <div class="meta">
+        <span id="lives">护盾 x3</span>
+        <span id="combo">连击 x1</span>
+        <span id="wave">第 1 波</span>
+      </div>
+    </section>
+
+    <section class="panel" aria-label="成长面板">
+      <div class="bar-label">
+        <span>脉冲能量</span>
+        <span id="chargeText">0%</span>
+      </div>
+      <div class="bar"><span class="charge-fill" id="chargeBar"></span></div>
+
+      <div class="xp-wrap">
+        <div class="bar-label">
+          <span id="levelText">等级 1</span>
+          <span id="xpText">0 / 60</span>
+        </div>
+        <div class="bar"><span class="xp-fill" id="xpBar"></span></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="center" id="overlay">
+    <div class="modal">
+      <h2 id="modalTitle">准备升空</h2>
+      <p id="modalText">移动鼠标或手指驾驶战机，自动开火。击败敌机会掉落经验并自动拾取，升级时选择一项改装。</p>
+      <div class="home" id="homePanel">
+        <section class="account-card" aria-label="账号成长">
+          <div class="account-title">账号等级</div>
+          <div class="account-level" id="accountLevel">Lv.1</div>
+          <div class="bar-label">
+            <span>账号经验</span>
+            <span id="accountXpText">0 / 120</span>
+          </div>
+          <div class="bar"><span class="xp-fill" id="accountXpBar"></span></div>
+          <div class="account-points" id="skillPoints">可用技能点 0</div>
+          <p id="accountSummary">完成一局后会按积分获得账号经验。账号升级给技能点，可强化战机基础属性。</p>
+        </section>
+        <section class="attr-panel" aria-label="基础属性">
+          <div class="bar-label">
+            <span>基础属性</span>
+            <span>点击属性查看详情</span>
+          </div>
+          <div class="attr-grid" id="attrGrid"></div>
+          <div class="attr-detail" id="attrDetail">选择一个属性查看当前数值和升级效果。</div>
+        </section>
+      </div>
+      <div class="actions" id="modalActions">
+        <button id="startBtn">开始战斗</button>
+        <button class="secondary" id="importBalanceBtn">导入数值表</button>
+        <button class="secondary" id="muteBtn">音效 开</button>
+        <input class="hide" id="balanceFile" type="file" accept=".csv,text/csv">
+      </div>
+      <div class="upgrade-grid hide" id="upgradeGrid"></div>
+    </div>
+  </div>
+
+  <div class="tips">
+    <span class="tip">移动：鼠标 / 触控 / WASD / 方向键</span>
+    <span class="tip">脉冲：空格</span>
+    <span class="tip">暂停：P</span>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.querySelector("#game");
+      const ctx = canvas.getContext("2d");
+      const scoreEl = document.querySelector("#score");
+      const livesEl = document.querySelector("#lives");
+      const comboEl = document.querySelector("#combo");
+      const waveEl = document.querySelector("#wave");
+      const chargeEl = document.querySelector("#chargeBar");
+      const chargeText = document.querySelector("#chargeText");
+      const levelText = document.querySelector("#levelText");
+      const xpText = document.querySelector("#xpText");
+      const xpBar = document.querySelector("#xpBar");
+      const overlay = document.querySelector("#overlay");
+      const modalTitle = document.querySelector("#modalTitle");
+      const modalText = document.querySelector("#modalText");
+      const homePanel = document.querySelector("#homePanel");
+      const accountLevel = document.querySelector("#accountLevel");
+      const accountXpText = document.querySelector("#accountXpText");
+      const accountXpBar = document.querySelector("#accountXpBar");
+      const skillPoints = document.querySelector("#skillPoints");
+      const accountSummary = document.querySelector("#accountSummary");
+      const attrGrid = document.querySelector("#attrGrid");
+      const attrDetail = document.querySelector("#attrDetail");
+      const modalActions = document.querySelector("#modalActions");
+      const upgradeGrid = document.querySelector("#upgradeGrid");
+      const startBtn = document.querySelector("#startBtn");
+      const importBalanceBtn = document.querySelector("#importBalanceBtn");
+      const balanceFile = document.querySelector("#balanceFile");
+      const muteBtn = document.querySelector("#muteBtn");
+
+      let w = 0;
+      let h = 0;
+      let dpr = 1;
+      let last = 0;
+      let running = false;
+      let paused = false;
+      let choosingUpgrade = false;
+      let muted = false;
+      let shake = 0;
+      let flash = 0;
+      let spawnTimer = 0;
+      let score = 0;
+      let wave = 1;
+      let combo = 1;
+      let comboTimer = 0;
+      let audioCtx = null;
+      const keys = new Set();
+      const stars = [];
+      const bullets = [];
+      const enemies = [];
+      const enemyShots = [];
+      const particles = [];
+      const floats = [];
+      const gems = [];
+
+      const saveKey = "starBarrageAccountV1";
+      const balanceSaveKey = "starBarrageBalanceV1";
+      const defaultBalance = {
+        account_initial_xp_need: 45,
+        account_reward_min: 50,
+        account_reward_score_divisor: 8,
+        account_reward_player_level: 22,
+        account_reward_wave: 12,
+        account_xp_growth_multiplier: 1.18,
+        account_xp_growth_add: 18,
+        run_initial_xp_need: 42,
+        run_xp_growth_multiplier: 1.18,
+        run_xp_growth_add: 18,
+        wave_score_divisor: 2200,
+        enemy_elite_wave_start: 3,
+        enemy_elite_roll_threshold: .82,
+        enemy_zig_roll_threshold: .55,
+        enemy_hp_elite_base: 4,
+        enemy_hp_elite_wave_multiplier: .65,
+        enemy_hp_zig_base: 2,
+        enemy_hp_zig_wave_divisor: 4,
+        enemy_hp_drone_base: 1,
+        enemy_hp_drone_wave_divisor: 5,
+        enemy_speed_elite_base: 44,
+        enemy_speed_zig_base: 74,
+        enemy_speed_drone_base: 58,
+        enemy_speed_wave_multiplier: 4,
+        enemy_fire_initial_elite: .6,
+        enemy_fire_initial_zig: 1.25,
+        enemy_fire_initial_drone: 1.6,
+        enemy_fire_reset_elite: .95,
+        enemy_fire_reset_base: 1.55,
+        enemy_fire_reset_random: .75,
+        enemy_bullet_speed_elite: 220,
+        enemy_bullet_speed_base: 175,
+        enemy_bullet_speed_wave_multiplier: 2.5,
+        spawn_rate_min: .16,
+        spawn_rate_base: .72,
+        spawn_rate_wave_multiplier: .045,
+        extra_spawn_wave: 5,
+        extra_spawn_chance: .66,
+        player_fire_interval_base: .095,
+        player_fire_interval_min: .032,
+        player_main_bullet_speed: 760,
+        player_side_bullet_speed: 650,
+        player_main_bullet_damage_scale: 1.25,
+        player_side_bullet_damage_scale: 1,
+        player_lane_bullet_damage_scale: .9,
+        kill_score_elite: 320,
+        kill_score_zig: 170,
+        kill_score_drone: 110,
+        kill_xp_elite_base: 56,
+        kill_xp_elite_wave: 5,
+        kill_xp_zig_base: 34,
+        kill_xp_zig_wave: 2.5,
+        kill_xp_drone_base: 22,
+        kill_xp_drone_wave: 1.5,
+        kill_charge_elite: 22,
+        kill_charge_normal: 11,
+        pulse_kill_xp_base: 8,
+        pulse_kill_xp_wave: 1.5,
+        pulse_score_per_enemy: 40
+      };
+      const balance = loadBalance();
+      const attrDefs = [
+        {
+          id: "evade",
+          name: "闪避几率",
+          unit: "%",
+          desc: "被子弹或敌机命中时，有概率完全规避这次伤害。",
+          value(level) { return Math.min(45, level * 2.5); },
+          next(level) { return level >= 18 ? "已接近极限" : `+2.5% 闪避`; }
+        },
+        {
+          id: "crit",
+          name: "暴击",
+          unit: "%",
+          desc: "己方子弹命中时，有概率造成暴击伤害。",
+          value(level) { return Math.min(60, level * 3.5); },
+          next(level) { return level >= 18 ? "已接近极限" : `+3.5% 暴击`; }
+        },
+        {
+          id: "critDamage",
+          name: "爆伤",
+          unit: "%",
+          desc: "暴击时造成的伤害倍率。基础为 200%。",
+          value(level) { return 200 + level * 18; },
+          next() { return "+18% 爆伤"; }
+        },
+        {
+          id: "attack",
+          name: "攻击力",
+          unit: "",
+          desc: "提升所有子弹的基础伤害，局内升级会在这个基础上继续叠加。",
+          value(level) { return 1 + level * .12; },
+          next() { return "+0.12 攻击"; }
+        },
+        {
+          id: "pierce",
+          name: "穿透",
+          unit: "",
+          desc: "子弹命中敌人后继续飞行并攻击后续敌人。",
+          value(level) { return level; },
+          next() { return "+1 穿透"; }
+        },
+        {
+          id: "shield",
+          name: "护盾",
+          unit: "",
+          desc: "提高每局初始护盾和护盾上限。",
+          value(level) { return 3 + level; },
+          next() { return "+1 护盾"; }
+        }
+      ];
+
+      const account = loadAccount();
+      let selectedAttr = "attack";
+
+      const player = {
+        x: 0,
+        y: 0,
+        tx: 0,
+        ty: 0,
+        r: 18,
+        lives: 3,
+        maxLives: 3,
+        inv: 0,
+        fire: 0,
+        charge: 0,
+        level: 1,
+        xp: 0,
+        xpNeed: balance.run_initial_xp_need,
+        pendingLevels: 0,
+        bulletLanes: 1,
+        fireRate: 1,
+        damage: 1,
+        bulletSize: 1,
+        bulletSpeed: 1,
+        evade: 0,
+        lifeSteal: 0,
+        magnet: 1,
+        pulsePower: 1,
+        crit: 0,
+        critDamage: 2,
+        pierce: 0
+      };
+
+      const upgradePool = [
+        {
+          id: "lanes",
+          icon: "✦",
+          name: "弹道加一",
+          desc: "增加一组侧翼弹道，火力覆盖更宽。",
+          apply() { player.bulletLanes += 1; }
+        },
+        {
+          id: "fireRate",
+          icon: "↯",
+          name: "超频机炮",
+          desc: "射速提升 18%，子弹像雨一样压上去。",
+          apply() { player.fireRate *= 1.18; }
+        },
+        {
+          id: "evade",
+          icon: "◈",
+          name: "相位闪避",
+          desc: "闪避几率提高 10%，命中时有机会直接穿过去。",
+          apply() { player.evade = Math.min(.55, player.evade + .1); }
+        },
+        {
+          id: "lifeSteal",
+          icon: "✚",
+          name: "纳米吸血",
+          desc: "击败敌人积累修复能量，满额后回复 1 层护盾。",
+          apply() { player.lifeSteal = Math.min(.45, player.lifeSteal + .09); }
+        },
+        {
+          id: "bulletSize",
+          icon: "●",
+          name: "弹幕放大",
+          desc: "己方子弹体积和碰撞范围增加 22%。",
+          apply() { player.bulletSize *= 1.22; }
+        },
+        {
+          id: "damage",
+          icon: "◆",
+          name: "穿甲弹芯",
+          desc: "所有子弹伤害提高 1 点。",
+          apply() { player.damage += 1; }
+        },
+        {
+          id: "magnet",
+          icon: "◎",
+          name: "经验磁场",
+          desc: "经验晶体更早被吸走，并且飞行速度更快。",
+          apply() { player.magnet += .48; }
+        },
+        {
+          id: "pulse",
+          icon: "✹",
+          name: "脉冲增幅",
+          desc: "脉冲充能更快，释放时获得额外得分和连击。",
+          apply() { player.pulsePower += .35; }
+        },
+        {
+          id: "shield",
+          icon: "▣",
+          name: "护盾扩容",
+          desc: "最大护盾 +1，并立即回复 1 层护盾。",
+          apply() { player.maxLives += 1; player.lives = Math.min(player.maxLives, player.lives + 1); }
+        },
+        {
+          id: "speed",
+          icon: "⇧",
+          name: "离子弹速",
+          desc: "子弹速度提升 16%，远处敌人更快被清掉。",
+          apply() { player.bulletSpeed *= 1.16; }
+        },
+        {
+          id: "crit",
+          icon: "※",
+          name: "暴击矩阵",
+          desc: "暴击几率提高 12%，暴击造成双倍伤害。",
+          apply() { player.crit = Math.min(.6, player.crit + .12); }
+        }
+      ];
+
+      function loadBalance() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(balanceSaveKey) || "null");
+          return { ...defaultBalance, ...(saved || {}) };
+        } catch (_) {
+          return { ...defaultBalance };
+        }
+      }
+
+      function saveBalance() {
+        try {
+          localStorage.setItem(balanceSaveKey, JSON.stringify(balance));
+        } catch (_) {}
+      }
+
+      function accountNeedForLevel(level) {
+        let need = balance.account_initial_xp_need;
+        for (let i = 1; i < level; i++) {
+          need = Math.floor(need * balance.account_xp_growth_multiplier + balance.account_xp_growth_add);
+        }
+        return need;
+      }
+
+      function parseCsvRows(text) {
+        const rows = [];
+        let row = [];
+        let cell = "";
+        let quoted = false;
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          const next = text[i + 1];
+          if (quoted) {
+            if (ch === "\"" && next === "\"") {
+              cell += "\"";
+              i++;
+            } else if (ch === "\"") {
+              quoted = false;
+            } else {
+              cell += ch;
+            }
+          } else if (ch === "\"") {
+            quoted = true;
+          } else if (ch === ",") {
+            row.push(cell.trim());
+            cell = "";
+          } else if (ch === "\n") {
+            row.push(cell.trim());
+            rows.push(row);
+            row = [];
+            cell = "";
+          } else if (ch !== "\r") {
+            cell += ch;
+          }
+        }
+        row.push(cell.trim());
+        rows.push(row);
+        return rows.filter(items => items.some(Boolean));
+      }
+
+      function importBalanceCsv(text) {
+        const rows = parseCsvRows(text);
+        const header = rows.shift()?.map(item => item.toLowerCase()) || [];
+        const keyIndex = header.indexOf("key");
+        const valueIndex = header.indexOf("value");
+        if (keyIndex < 0 || valueIndex < 0) return { applied: 0, skipped: 0, error: "CSV 需要包含 key 和 value 两列。" };
+        let applied = 0;
+        let skipped = 0;
+        rows.forEach(row => {
+          const key = row[keyIndex];
+          const raw = row[valueIndex];
+          const value = Number(raw);
+          if (Object.prototype.hasOwnProperty.call(defaultBalance, key) && Number.isFinite(value)) {
+            balance[key] = value;
+            applied += 1;
+          } else if (key) {
+            skipped += 1;
+          }
+        });
+        saveBalance();
+        return { applied, skipped };
+      }
+
+      function freshAccount() {
+        return {
+          level: 1,
+          xp: 0,
+          xpNeed: balance.account_initial_xp_need,
+          skillPoints: 0,
+          totalScore: 0,
+          attrs: {
+            evade: 0,
+            crit: 0,
+            critDamage: 0,
+            attack: 0,
+            pierce: 0,
+            shield: 0
+          }
+        };
+      }
+
+      function loadAccount() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(saveKey) || "null");
+          const base = freshAccount();
+          return {
+            ...base,
+            ...saved,
+            attrs: { ...base.attrs, ...(saved?.attrs || {}) },
+            xpNeed: Math.min(saved?.xpNeed || base.xpNeed, accountNeedForLevel(saved?.level || base.level))
+          };
+        } catch (_) {
+          return freshAccount();
+        }
+      }
+
+      function saveAccount() {
+        try {
+          localStorage.setItem(saveKey, JSON.stringify(account));
+        } catch (_) {}
+      }
+
+      function formatAttr(def, value) {
+        if (def.unit === "%") return `${value.toFixed(value % 1 ? 1 : 0)}%`;
+        if (def.id === "attack") return value.toFixed(2);
+        return `${Math.floor(value)}`;
+      }
+
+      function baseStats() {
+        const value = id => attrDefs.find(def => def.id === id).value(account.attrs[id] || 0);
+        return {
+          evade: value("evade") / 100,
+          crit: value("crit") / 100,
+          critDamage: value("critDamage") / 100,
+          attack: value("attack"),
+          pierce: value("pierce"),
+          shield: value("shield")
+        };
+      }
+
+      function accountRewardForRun() {
+        return Math.max(
+          balance.account_reward_min,
+          Math.floor(score / balance.account_reward_score_divisor) + player.level * balance.account_reward_player_level + wave * balance.account_reward_wave
+        );
+      }
+
+      function grantAccountXp(amount) {
+        account.xp += amount;
+        account.totalScore += Math.floor(score);
+        let gained = 0;
+        while (account.xp >= account.xpNeed) {
+          account.xp -= account.xpNeed;
+          account.level += 1;
+          account.skillPoints += 1;
+          gained += 1;
+          account.xpNeed = Math.floor(account.xpNeed * balance.account_xp_growth_multiplier + balance.account_xp_growth_add);
+        }
+        saveAccount();
+        return gained;
+      }
+
+      function renderHome(summary = "") {
+        const stats = baseStats();
+        accountLevel.textContent = `Lv.${account.level}`;
+        accountXpText.textContent = `${Math.floor(account.xp)} / ${account.xpNeed}`;
+        accountXpBar.style.width = `${Math.min(100, (account.xp / account.xpNeed) * 100)}%`;
+        skillPoints.textContent = `可用技能点 ${account.skillPoints}`;
+        accountSummary.textContent = summary || `累计积分 ${account.totalScore.toLocaleString("zh-CN")}。基础属性会带入每一局的初始状态。`;
+        attrGrid.innerHTML = "";
+        attrDefs.forEach(def => {
+          const level = account.attrs[def.id] || 0;
+          const card = document.createElement("button");
+          card.className = `attr-card${selectedAttr === def.id ? " active" : ""}`;
+          card.innerHTML = `
+            <div class="attr-top"><span>${def.name}</span><span>Lv.${level}</span></div>
+            <div class="attr-value">${formatAttr(def, def.value(level))}</div>
+          `;
+          card.addEventListener("click", () => {
+            selectedAttr = def.id;
+            renderHome(accountSummary.textContent);
+          });
+          attrGrid.appendChild(card);
+        });
+        const def = attrDefs.find(item => item.id === selectedAttr) || attrDefs[0];
+        const level = account.attrs[def.id] || 0;
+        const canSpend = account.skillPoints > 0;
+        attrDetail.innerHTML = `
+          <strong>${def.name} Lv.${level}</strong><br>
+          当前：${formatAttr(def, def.value(level))}<br>
+          效果：${def.desc}<br>
+          下一级：${def.next(level)}
+          <div class="attr-actions">
+            <span>${canSpend ? "可以升级" : "需要账号升级获得技能点"}</span>
+            <button id="upgradeAttrBtn"${canSpend ? "" : " disabled"}>投入 1 点</button>
+          </div>
+        `;
+        const upgradeBtn = document.querySelector("#upgradeAttrBtn");
+        upgradeBtn?.addEventListener("click", () => {
+          if (account.skillPoints <= 0) return;
+          account.skillPoints -= 1;
+          account.attrs[def.id] += 1;
+          saveAccount();
+          renderHome(`${def.name} 提升到 Lv.${account.attrs[def.id]}。下一局会直接生效。`);
+          tone(680, "triangle", .12, .04);
+        });
+        scoreEl.textContent = "0";
+        livesEl.textContent = `护盾 x${stats.shield}`;
+        comboEl.textContent = `暴击 ${Math.round(stats.crit * 100)}%`;
+        waveEl.textContent = `攻击 ${stats.attack.toFixed(2)}`;
+      }
+
+      function showHome(summary = "") {
+        running = false;
+        paused = false;
+        choosingUpgrade = false;
+        modalTitle.textContent = "机库主页";
+        modalText.textContent = "分配账号技能点，强化战机基础属性，然后开始下一次突击。";
+        homePanel.classList.remove("hide");
+        modalActions.classList.remove("hide");
+        upgradeGrid.classList.add("hide");
+        startBtn.textContent = "开始战斗";
+        overlay.classList.remove("hide");
+        renderHome(summary);
+      }
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        w = Math.floor(window.innerWidth);
+        h = Math.floor(window.innerHeight);
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        canvas.style.width = `${w}px`;
+        canvas.style.height = `${h}px`;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (!player.x) resetPlayer();
+        stars.length = 0;
+        for (let i = 0; i < Math.floor((w * h) / 5600); i++) {
+          stars.push({
+            x: Math.random() * w,
+            y: Math.random() * h,
+            z: Math.random() * 2 + .45,
+            s: Math.random() * 1.8 + .4
+          });
+        }
+      }
+
+      function resetPlayer() {
+        player.x = w / 2;
+        player.y = h * .78;
+        player.tx = player.x;
+        player.ty = player.y;
+      }
+
+      function resetGame() {
+        const base = baseStats();
+        bullets.length = 0;
+        enemies.length = 0;
+        enemyShots.length = 0;
+        particles.length = 0;
+        floats.length = 0;
+        gems.length = 0;
+        score = 0;
+        wave = 1;
+        combo = 1;
+        comboTimer = 0;
+        spawnTimer = .35;
+        shake = 0;
+        flash = 0;
+        choosingUpgrade = false;
+        Object.assign(player, {
+          lives: base.shield,
+          maxLives: base.shield,
+          charge: 0,
+          level: 1,
+          xp: 0,
+          xpNeed: balance.run_initial_xp_need,
+          pendingLevels: 0,
+          bulletLanes: 1,
+          fireRate: 1,
+          damage: base.attack,
+          bulletSize: 1,
+          bulletSpeed: 1,
+          evade: base.evade,
+          lifeSteal: 0,
+          magnet: 1,
+          pulsePower: 1,
+          crit: base.crit,
+          critDamage: base.critDamage,
+          pierce: base.pierce,
+          inv: 1.5,
+          fire: 0
+        });
+        resetPlayer();
+        updateHud();
+      }
+
+      function tone(freq, type = "sine", duration = .08, gain = .05) {
+        if (muted) return;
+        try {
+          audioCtx ||= new (window.AudioContext || window.webkitAudioContext)();
+          const osc = audioCtx.createOscillator();
+          const vol = audioCtx.createGain();
+          osc.type = type;
+          osc.frequency.value = freq;
+          vol.gain.value = gain;
+          vol.gain.exponentialRampToValueAtTime(.0001, audioCtx.currentTime + duration);
+          osc.connect(vol).connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + duration);
+        } catch (_) {}
+      }
+
+      function updateHud() {
+        scoreEl.textContent = Math.floor(score).toLocaleString("zh-CN");
+        livesEl.textContent = `护盾 x${player.lives}/${player.maxLives}`;
+        comboEl.textContent = `连击 x${combo}`;
+        waveEl.textContent = `第 ${wave} 波`;
+        const chargePct = Math.floor(player.charge);
+        chargeEl.style.width = `${chargePct}%`;
+        chargeText.textContent = `${chargePct}%`;
+        levelText.textContent = `等级 ${player.level}`;
+        xpText.textContent = `${Math.floor(player.xp)} / ${player.xpNeed}`;
+        xpBar.style.width = `${Math.min(100, (player.xp / player.xpNeed) * 100)}%`;
+      }
+
+      function showOverlay(title, text, button = "开始战斗") {
+        choosingUpgrade = false;
+        modalTitle.textContent = title;
+        modalText.textContent = text;
+        startBtn.textContent = button;
+        homePanel.classList.add("hide");
+        modalActions.classList.remove("hide");
+        upgradeGrid.classList.add("hide");
+        overlay.classList.remove("hide");
+      }
+
+      function hideOverlay() {
+        overlay.classList.add("hide");
+      }
+
+      function start() {
+        resetGame();
+        running = true;
+        paused = false;
+        homePanel.classList.add("hide");
+        hideOverlay();
+        tone(220, "sawtooth", .12, .04);
+        tone(660, "triangle", .16, .03);
+        last = performance.now();
+        requestAnimationFrame(loop);
+      }
+
+      function pauseToggle() {
+        if (!running || choosingUpgrade) return;
+        paused = !paused;
+        if (paused) {
+          showOverlay("战术暂停", "当前改装会保留。再次按 P 或点继续回到弹幕中央。", "继续战斗");
+        } else {
+          hideOverlay();
+          last = performance.now();
+          requestAnimationFrame(loop);
+        }
+      }
+
+      function endGame() {
+        running = false;
+        const reward = accountRewardForRun();
+        const levels = grantAccountXp(reward);
+        const summary = `本局积分 ${Math.floor(score).toLocaleString("zh-CN")}，局内升到 ${player.level} 级，账号获得 ${reward} 经验${levels ? `，账号提升 ${levels} 级并获得 ${levels} 个技能点` : ""}。`;
+        showHome(summary);
+      }
+
+      function addParticle(x, y, color, count = 18, power = 1) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = (Math.random() * 220 + 80) * power;
+          particles.push({
+            x,
+            y,
+            vx: Math.cos(a) * sp,
+            vy: Math.sin(a) * sp,
+            life: Math.random() * .45 + .35,
+            max: .8,
+            r: Math.random() * 3 + 1,
+            color
+          });
+        }
+      }
+
+      function addFloat(x, y, text, color = "#fff") {
+        floats.push({ x, y, text, color, life: .9 });
+      }
+
+      function spawnGem(x, y, amount, color = "#b86cff") {
+        const pieces = Math.max(2, Math.min(8, Math.ceil(amount / 16)));
+        for (let i = 0; i < pieces; i++) {
+          const a = Math.random() * Math.PI * 2;
+          gems.push({
+            x,
+            y,
+            vx: Math.cos(a) * (60 + Math.random() * 110),
+            vy: Math.sin(a) * (60 + Math.random() * 110),
+            amount: amount / pieces,
+            r: 6 + Math.random() * 3,
+            life: 0,
+            color,
+            pulled: false
+          });
+        }
+      }
+
+      function addXp(amount) {
+        player.xp += amount;
+        while (player.xp >= player.xpNeed) {
+          player.xp -= player.xpNeed;
+          player.level += 1;
+          player.pendingLevels += 1;
+          player.xpNeed = Math.floor(player.xpNeed * balance.run_xp_growth_multiplier + balance.run_xp_growth_add);
+        }
+        updateHud();
+        if (player.pendingLevels > 0 && !choosingUpgrade) openUpgrade();
+      }
+
+      function getUpgradeLevel(id) {
+        if (id === "lanes") return player.bulletLanes - 1;
+        if (id === "fireRate") return Math.round((player.fireRate - 1) / .18);
+        if (id === "evade") return Math.round(player.evade / .1);
+        if (id === "lifeSteal") return Math.round(player.lifeSteal / .09);
+        if (id === "damage") return player.damage - 1;
+        if (id === "magnet") return Math.round((player.magnet - 1) / .48);
+        if (id === "pulse") return Math.round((player.pulsePower - 1) / .35);
+        if (id === "shield") return player.maxLives - 3;
+        if (id === "speed") return Math.round((player.bulletSpeed - 1) / .16);
+        if (id === "crit") return Math.round(player.crit / .12);
+        if (id === "bulletSize") return Math.round((player.bulletSize - 1) / .22);
+        return 0;
+      }
+
+      function pickUpgrades() {
+        const pool = [...upgradePool].sort(() => Math.random() - .5);
+        return pool.slice(0, 3);
+      }
+
+      function openUpgrade() {
+        choosingUpgrade = true;
+        paused = true;
+        modalTitle.textContent = "选择改装";
+        modalText.textContent = `等级 ${player.level}。从三项里选一项，下一波会更凶，你也会更凶。`;
+        modalActions.classList.add("hide");
+        upgradeGrid.innerHTML = "";
+        pickUpgrades().forEach(upgrade => {
+          const card = document.createElement("button");
+          card.className = "upgrade-card";
+          card.innerHTML = `
+            <div class="upgrade-icon">${upgrade.icon}</div>
+            <div class="upgrade-name">${upgrade.name}</div>
+            <div class="upgrade-desc">${upgrade.desc}</div>
+            <div class="upgrade-level">当前等级 ${getUpgradeLevel(upgrade.id)}</div>
+          `;
+          card.addEventListener("click", () => chooseUpgrade(upgrade));
+          upgradeGrid.appendChild(card);
+        });
+        upgradeGrid.classList.remove("hide");
+        overlay.classList.remove("hide");
+        tone(760, "triangle", .16, .04);
+      }
+
+      function chooseUpgrade(upgrade) {
+        upgrade.apply();
+        player.pendingLevels -= 1;
+        addFloat(player.x, player.y - 60, upgrade.name, "#ffd166");
+        addParticle(player.x, player.y, "#ffd166", 42, 1.2);
+        flash = .28;
+        shake = Math.max(shake, 8);
+        tone(440, "triangle", .1, .04);
+        tone(880, "triangle", .18, .035);
+        updateHud();
+        if (player.pendingLevels > 0) {
+          openUpgrade();
+          return;
+        }
+        choosingUpgrade = false;
+        paused = false;
+        hideOverlay();
+        last = performance.now();
+        requestAnimationFrame(loop);
+      }
+
+      function spawnEnemy() {
+        const typeRoll = Math.random();
+        const elite = wave > balance.enemy_elite_wave_start && typeRoll > balance.enemy_elite_roll_threshold;
+        const zig = !elite && typeRoll > balance.enemy_zig_roll_threshold;
+        const r = elite ? 26 : zig ? 20 : 17;
+        const hp = elite
+          ? balance.enemy_hp_elite_base + Math.floor(wave * balance.enemy_hp_elite_wave_multiplier)
+          : zig
+            ? balance.enemy_hp_zig_base + Math.floor(wave / balance.enemy_hp_zig_wave_divisor)
+            : balance.enemy_hp_drone_base + Math.floor(wave / balance.enemy_hp_drone_wave_divisor);
+        enemies.push({
+          x: Math.random() * (w - 80) + 40,
+          y: -40,
+          r,
+          hp,
+          maxHp: hp,
+          speed: (elite ? balance.enemy_speed_elite_base : zig ? balance.enemy_speed_zig_base : balance.enemy_speed_drone_base) + wave * balance.enemy_speed_wave_multiplier,
+          phase: Math.random() * 8,
+          fire: elite ? balance.enemy_fire_initial_elite : zig ? balance.enemy_fire_initial_zig : balance.enemy_fire_initial_drone,
+          kind: elite ? "elite" : zig ? "zig" : "drone"
+        });
+      }
+
+      function fireBullet(x, y, vx, vy, r, color, dmgScale = 1) {
+        const crit = Math.random() < player.crit;
+        bullets.push({
+          x,
+          y,
+          vx,
+          vy,
+          r: r * player.bulletSize,
+          dmg: player.damage * dmgScale * (crit ? player.critDamage : 1),
+          color: crit ? "#ffd166" : color,
+          pierce: player.pierce,
+          hits: new Set()
+        });
+      }
+
+      function shootPlayer(dt) {
+        player.fire -= dt;
+        if (player.fire > 0) return;
+        player.fire = Math.max(balance.player_fire_interval_min, balance.player_fire_interval_base / player.fireRate);
+        const speed = balance.player_main_bullet_speed * player.bulletSpeed;
+        fireBullet(player.x, player.y - 24, 0, -speed, 4, "#30f7ff", balance.player_main_bullet_damage_scale);
+        fireBullet(player.x - 13, player.y - 12, -34, -balance.player_side_bullet_speed * player.bulletSpeed, 3, "#65ff9f", balance.player_side_bullet_damage_scale);
+        fireBullet(player.x + 13, player.y - 12, 34, -balance.player_side_bullet_speed * player.bulletSpeed, 3, "#65ff9f", balance.player_side_bullet_damage_scale);
+        for (let lane = 1; lane < player.bulletLanes; lane++) {
+          const side = lane % 2 ? -1 : 1;
+          const tier = Math.ceil(lane / 2);
+          const angle = side * (.13 + tier * .055);
+          const vx = Math.sin(angle) * speed;
+          const vy = -Math.cos(angle) * speed;
+          fireBullet(player.x + side * (18 + tier * 6), player.y - 5 + tier * 2, vx, vy, 3.4, "#ff3df2", balance.player_lane_bullet_damage_scale);
+        }
+      }
+
+      function enemyFire(e) {
+        const dx = player.x - e.x;
+        const dy = player.y - e.y;
+        const speed = e.kind === "elite" ? balance.enemy_bullet_speed_elite : balance.enemy_bullet_speed_base + wave * balance.enemy_bullet_speed_wave_multiplier;
+        const spread = e.kind === "elite" ? [-.28, 0, .28] : [0];
+        spread.forEach(offset => {
+          const ang = Math.atan2(dy, dx) + offset;
+          enemyShots.push({
+            x: e.x,
+            y: e.y + e.r * .6,
+            vx: Math.cos(ang) * speed,
+            vy: Math.sin(ang) * speed,
+            r: e.kind === "elite" ? 6 : 5,
+            color: e.kind === "elite" ? "#ff3df2" : "#ffd166"
+          });
+        });
+        tone(e.kind === "elite" ? 120 : 180, "square", .05, .012);
+      }
+
+      function pulse() {
+        if (player.charge < 100 || !running || paused) return;
+        player.charge = 0;
+        flash = .55;
+        shake = 16;
+        enemies.forEach(e => {
+          addParticle(e.x, e.y, "#30f7ff", 24, 1.4);
+          spawnGem(e.x, e.y, balance.pulse_kill_xp_base + wave * balance.pulse_kill_xp_wave, "#30f7ff");
+          score += balance.pulse_score_per_enemy * combo * player.pulsePower;
+        });
+        enemyShots.length = 0;
+        enemies.length = 0;
+        combo = Math.min(combo + 1 + Math.floor(player.pulsePower), 25);
+        comboTimer = 2;
+        addFloat(player.x, player.y - 54, "PULSE", "#65ff9f");
+        tone(90, "sawtooth", .22, .08);
+        tone(440, "triangle", .28, .045);
+      }
+
+      function healFromKill(kind) {
+        if (!player.lifeSteal || player.lives >= player.maxLives) return;
+        const chance = player.lifeSteal * (kind === "elite" ? 2.2 : 1);
+        if (Math.random() < chance) {
+          player.lives = Math.min(player.maxLives, player.lives + 1);
+          addFloat(player.x, player.y - 42, "护盾修复", "#65ff9f");
+          addParticle(player.x, player.y, "#65ff9f", 20, .8);
+        }
+      }
+
+      function hitPlayer() {
+        if (player.inv > 0) return;
+        if (Math.random() < player.evade) {
+          player.inv = .55;
+          addFloat(player.x, player.y - 42, "闪避", "#30f7ff");
+          addParticle(player.x, player.y, "#30f7ff", 16, .7);
+          tone(920, "triangle", .08, .03);
+          return;
+        }
+        player.lives -= 1;
+        player.inv = 1.65;
+        combo = 1;
+        comboTimer = 0;
+        shake = 20;
+        flash = .25;
+        addParticle(player.x, player.y, "#ff3df2", 34, 1.5);
+        tone(80, "sawtooth", .22, .08);
+        if (player.lives <= 0) endGame();
+      }
+
+      function destroyEnemy(index, e) {
+        enemies.splice(index, 1);
+        const base = e.kind === "elite" ? balance.kill_score_elite : e.kind === "zig" ? balance.kill_score_zig : balance.kill_score_drone;
+        const value = base * combo;
+        const xp = e.kind === "elite"
+          ? balance.kill_xp_elite_base + wave * balance.kill_xp_elite_wave
+          : e.kind === "zig"
+            ? balance.kill_xp_zig_base + wave * balance.kill_xp_zig_wave
+            : balance.kill_xp_drone_base + wave * balance.kill_xp_drone_wave;
+        score += value;
+        player.charge = Math.min(100, player.charge + (e.kind === "elite" ? balance.kill_charge_elite : balance.kill_charge_normal) * player.pulsePower);
+        combo = Math.min(25, combo + 1);
+        comboTimer = 2.25;
+        spawnGem(e.x, e.y, xp, e.kind === "elite" ? "#ff3df2" : "#b86cff");
+        healFromKill(e.kind);
+        addParticle(e.x, e.y, e.kind === "elite" ? "#ff3df2" : "#30f7ff", e.kind === "elite" ? 38 : 22, e.kind === "elite" ? 1.4 : 1);
+        addFloat(e.x, e.y, `+${Math.floor(value)}`, e.kind === "elite" ? "#ff3df2" : "#30f7ff");
+        shake = Math.max(shake, e.kind === "elite" ? 9 : 4);
+        tone(e.kind === "elite" ? 300 : 520, "triangle", .08, .035);
+      }
+
+      function update(dt) {
+        wave = 1 + Math.floor(score / balance.wave_score_divisor);
+        comboTimer = Math.max(0, comboTimer - dt);
+        if (!comboTimer) combo = Math.max(1, combo - 1);
+        player.inv = Math.max(0, player.inv - dt);
+        flash = Math.max(0, flash - dt);
+        shake = Math.max(0, shake - dt * 34);
+
+        const speed = 520;
+        let mx = 0;
+        let my = 0;
+        if (keys.has("ArrowLeft") || keys.has("a")) mx -= 1;
+        if (keys.has("ArrowRight") || keys.has("d")) mx += 1;
+        if (keys.has("ArrowUp") || keys.has("w")) my -= 1;
+        if (keys.has("ArrowDown") || keys.has("s")) my += 1;
+        if (mx || my) {
+          const len = Math.hypot(mx, my);
+          player.tx = player.x + (mx / len) * speed * dt;
+          player.ty = player.y + (my / len) * speed * dt;
+        }
+        player.x += (player.tx - player.x) * Math.min(1, dt * 14);
+        player.y += (player.ty - player.y) * Math.min(1, dt * 14);
+        player.x = Math.max(26, Math.min(w - 26, player.x));
+        player.y = Math.max(96, Math.min(h - 30, player.y));
+
+        shootPlayer(dt);
+
+        spawnTimer -= dt;
+        const spawnRate = Math.max(balance.spawn_rate_min, balance.spawn_rate_base - wave * balance.spawn_rate_wave_multiplier);
+        if (spawnTimer <= 0) {
+          spawnEnemy();
+          if (wave > balance.extra_spawn_wave && Math.random() > balance.extra_spawn_chance) spawnEnemy();
+          spawnTimer = spawnRate;
+        }
+
+        stars.forEach(s => {
+          s.y += (90 + wave * 10) * s.z * dt;
+          if (s.y > h + 10) {
+            s.y = -10;
+            s.x = Math.random() * w;
+          }
+        });
+
+        bullets.forEach(b => {
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+        });
+        enemyShots.forEach(b => {
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+        });
+
+        enemies.forEach(e => {
+          e.phase += dt;
+          const drift = e.kind === "zig" ? Math.sin(e.phase * 4) * 120 : Math.sin(e.phase * 2) * 32;
+          e.y += e.speed * dt;
+          e.x += drift * dt;
+          e.x = Math.max(e.r, Math.min(w - e.r, e.x));
+          e.fire -= dt;
+          if (e.fire <= 0 && e.y > 20) {
+            e.fire = e.kind === "elite" ? balance.enemy_fire_reset_elite : balance.enemy_fire_reset_base + Math.random() * balance.enemy_fire_reset_random;
+            enemyFire(e);
+          }
+        });
+
+        gems.forEach(g => {
+          g.life += dt;
+          g.vx *= 1 - dt * 2.4;
+          g.vy *= 1 - dt * 2.4;
+          const dx = player.x - g.x;
+          const dy = player.y - g.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const magnetRange = 170 * player.magnet;
+          if (dist < magnetRange || g.life > .35) {
+            g.pulled = true;
+            const pull = (520 + player.magnet * 190) * dt;
+            g.vx += (dx / dist) * pull * 8;
+            g.vy += (dy / dist) * pull * 8;
+          }
+          g.x += g.vx * dt;
+          g.y += g.vy * dt;
+        });
+
+        for (let i = gems.length - 1; i >= 0; i--) {
+          const g = gems[i];
+          if (Math.hypot(player.x - g.x, player.y - g.y) < player.r + g.r + 8) {
+            gems.splice(i, 1);
+            addXp(g.amount);
+            addParticle(g.x, g.y, g.color, 4, .35);
+            tone(620 + Math.random() * 120, "triangle", .045, .018);
+          }
+        }
+
+        for (let i = enemies.length - 1; i >= 0; i--) {
+          const e = enemies[i];
+          for (let j = bullets.length - 1; j >= 0; j--) {
+            const b = bullets[j];
+            if (b.hits?.has(e)) continue;
+            if (Math.hypot(e.x - b.x, e.y - b.y) < e.r + b.r) {
+              b.hits?.add(e);
+              if (b.pierce > 0) {
+                b.pierce -= 1;
+              } else {
+                bullets.splice(j, 1);
+              }
+              e.hp -= b.dmg;
+              addParticle(b.x, b.y, b.color, 4, .45);
+              if (e.hp <= 0) destroyEnemy(i, e);
+              break;
+            }
+          }
+        }
+
+        for (let i = enemyShots.length - 1; i >= 0; i--) {
+          const b = enemyShots[i];
+          if (Math.hypot(player.x - b.x, player.y - b.y) < player.r + b.r) {
+            enemyShots.splice(i, 1);
+            hitPlayer();
+          }
+        }
+
+        for (let i = enemies.length - 1; i >= 0; i--) {
+          const e = enemies[i];
+          if (e.y > h + 70) {
+            enemies.splice(i, 1);
+            combo = 1;
+          } else if (Math.hypot(player.x - e.x, player.y - e.y) < player.r + e.r) {
+            enemies.splice(i, 1);
+            hitPlayer();
+          }
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.life -= dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vx *= 1 - dt * 2.2;
+          p.vy *= 1 - dt * 2.2;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        for (let i = floats.length - 1; i >= 0; i--) {
+          const f = floats[i];
+          f.life -= dt;
+          f.y -= 44 * dt;
+          if (f.life <= 0) floats.splice(i, 1);
+        }
+
+        for (let i = bullets.length - 1; i >= 0; i--) {
+          const b = bullets[i];
+          if (b.y < -40 || b.x < -90 || b.x > w + 90) bullets.splice(i, 1);
+        }
+        for (let i = enemyShots.length - 1; i >= 0; i--) {
+          const b = enemyShots[i];
+          if (b.y > h + 70 || b.x < -70 || b.x > w + 70) enemyShots.splice(i, 1);
+        }
+
+        score += dt * Math.max(0, combo - 1) * 2;
+        updateHud();
+      }
+
+      function drawShip(x, y, invincible) {
+        ctx.save();
+        ctx.translate(x, y);
+        if (invincible && Math.floor(performance.now() / 90) % 2) ctx.globalAlpha = .42;
+        const flame = 14 + Math.sin(performance.now() / 60) * 5;
+        const flameGrad = ctx.createLinearGradient(0, 14, 0, 36);
+        flameGrad.addColorStop(0, "#65ff9f");
+        flameGrad.addColorStop(.5, "#30f7ff");
+        flameGrad.addColorStop(1, "rgba(48,247,255,0)");
+        ctx.fillStyle = flameGrad;
+        ctx.beginPath();
+        ctx.moveTo(-8, 12);
+        ctx.lineTo(0, 22 + flame);
+        ctx.lineTo(8, 12);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.shadowBlur = 20;
+        ctx.shadowColor = "#30f7ff";
+        ctx.fillStyle = "#eaffff";
+        ctx.beginPath();
+        ctx.moveTo(0, -28);
+        ctx.lineTo(18, 20);
+        ctx.lineTo(0, 11);
+        ctx.lineTo(-18, 20);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = "#30f7ff";
+        ctx.beginPath();
+        ctx.moveTo(0, -14);
+        ctx.lineTo(7, 9);
+        ctx.lineTo(0, 5);
+        ctx.lineTo(-7, 9);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255,61,242,.9)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawEnemy(e) {
+        ctx.save();
+        ctx.translate(e.x, e.y);
+        ctx.rotate(Math.sin(e.phase * 3) * .12);
+        const color = e.kind === "elite" ? "#ff3df2" : e.kind === "zig" ? "#ffd166" : "#30f7ff";
+        ctx.shadowBlur = 18;
+        ctx.shadowColor = color;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        ctx.fillStyle = "rgba(5,10,22,.88)";
+        ctx.beginPath();
+        ctx.moveTo(0, e.r);
+        ctx.lineTo(e.r * .95, -e.r * .45);
+        ctx.lineTo(e.r * .32, -e.r);
+        ctx.lineTo(0, -e.r * .52);
+        ctx.lineTo(-e.r * .32, -e.r);
+        ctx.lineTo(-e.r * .95, -e.r * .45);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = color;
+        ctx.globalAlpha = .75;
+        ctx.fillRect(-e.r * .42, e.r * .18, e.r * .84 * (e.hp / e.maxHp), 3);
+        ctx.restore();
+      }
+
+      function drawBullet(b, hostile = false) {
+        ctx.save();
+        ctx.shadowBlur = hostile ? 18 : 14;
+        ctx.shadowColor = b.color;
+        ctx.fillStyle = b.color;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = .36;
+        ctx.fillRect(b.x - b.r * .45, b.y, b.r * .9, hostile ? -18 : 24);
+        ctx.restore();
+      }
+
+      function drawGem(g) {
+        ctx.save();
+        ctx.translate(g.x, g.y);
+        ctx.rotate(performance.now() / 280 + g.x * .01);
+        ctx.shadowBlur = g.pulled ? 24 : 14;
+        ctx.shadowColor = g.color;
+        ctx.fillStyle = g.color;
+        ctx.globalAlpha = .92;
+        ctx.beginPath();
+        ctx.moveTo(0, -g.r);
+        ctx.lineTo(g.r, 0);
+        ctx.lineTo(0, g.r);
+        ctx.lineTo(-g.r, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.globalAlpha = .28;
+        ctx.strokeStyle = "#fff";
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function draw() {
+        const sx = shake ? (Math.random() - .5) * shake : 0;
+        const sy = shake ? (Math.random() - .5) * shake : 0;
+        ctx.save();
+        ctx.clearRect(0, 0, w, h);
+        ctx.translate(sx, sy);
+
+        const bg = ctx.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, "#030613");
+        bg.addColorStop(.55, "#07111f");
+        bg.addColorStop(1, "#12071f");
+        ctx.fillStyle = bg;
+        ctx.fillRect(-30, -30, w + 60, h + 60);
+
+        ctx.strokeStyle = "rgba(48,247,255,.07)";
+        ctx.lineWidth = 1;
+        const grid = 58;
+        const offset = (performance.now() / 25) % grid;
+        for (let y = -grid + offset; y < h + grid; y += grid) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+          ctx.stroke();
+        }
+        for (let x = 0; x < w; x += grid) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, h);
+          ctx.stroke();
+        }
+
+        stars.forEach(s => {
+          ctx.globalAlpha = Math.min(1, s.z / 2);
+          ctx.fillStyle = s.z > 1.7 ? "#ff3df2" : "#eaffff";
+          ctx.fillRect(s.x, s.y, s.s, s.s * (2 + s.z * 2));
+        });
+        ctx.globalAlpha = 1;
+
+        gems.forEach(drawGem);
+        bullets.forEach(b => drawBullet(b));
+        enemyShots.forEach(b => drawBullet(b, true));
+        enemies.forEach(drawEnemy);
+        drawShip(player.x, player.y, player.inv > 0);
+
+        particles.forEach(p => {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, p.life / p.max);
+          ctx.shadowBlur = 12;
+          ctx.shadowColor = p.color;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        });
+
+        floats.forEach(f => {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, f.life);
+          ctx.fillStyle = f.color;
+          ctx.shadowBlur = 16;
+          ctx.shadowColor = f.color;
+          ctx.font = "800 18px Inter, Microsoft YaHei, sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(f.text, f.x, f.y);
+          ctx.restore();
+        });
+
+        if (player.charge >= 100) {
+          ctx.save();
+          ctx.strokeStyle = `rgba(101,255,159,${.42 + Math.sin(performance.now() / 110) * .18})`;
+          ctx.lineWidth = 3;
+          ctx.shadowBlur = 20;
+          ctx.shadowColor = "#65ff9f";
+          ctx.beginPath();
+          ctx.arc(player.x, player.y, 40 + Math.sin(performance.now() / 95) * 5, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        if (flash > 0) {
+          ctx.fillStyle = `rgba(48,247,255,${flash * .45})`;
+          ctx.fillRect(-30, -30, w + 60, h + 60);
+        }
+
+        ctx.restore();
+      }
+
+      function loop(now) {
+        if (!running || paused) return;
+        const dt = Math.min(.033, (now - last) / 1000 || .016);
+        last = now;
+        update(dt);
+        draw();
+        requestAnimationFrame(loop);
+      }
+
+      function pointerMove(clientX, clientY) {
+        player.tx = clientX;
+        player.ty = clientY;
+      }
+
+      window.addEventListener("resize", resize);
+      window.addEventListener("mousemove", e => pointerMove(e.clientX, e.clientY));
+      window.addEventListener("touchstart", e => {
+        if (!running) start();
+        const t = e.touches[0];
+        if (t) pointerMove(t.clientX, t.clientY);
+      }, { passive: true });
+      window.addEventListener("touchmove", e => {
+        const t = e.touches[0];
+        if (t) pointerMove(t.clientX, t.clientY);
+      }, { passive: true });
+      window.addEventListener("keydown", e => {
+        const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+        keys.add(key);
+        if (e.code === "Space") {
+          e.preventDefault();
+          pulse();
+        }
+        if (key === "p") pauseToggle();
+        if (!running && (e.code === "Enter" || e.code === "Space")) start();
+      });
+      window.addEventListener("keyup", e => {
+        keys.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key);
+      });
+      startBtn.addEventListener("click", () => {
+        if (running && paused) {
+          paused = false;
+          hideOverlay();
+          last = performance.now();
+          requestAnimationFrame(loop);
+        } else {
+          start();
+        }
+      });
+      muteBtn.addEventListener("click", () => {
+        muted = !muted;
+        muteBtn.textContent = muted ? "音效 关" : "音效 开";
+      });
+      importBalanceBtn.addEventListener("click", () => {
+        balanceFile.click();
+      });
+      balanceFile.addEventListener("change", async () => {
+        const file = balanceFile.files?.[0];
+        if (!file) return;
+        try {
+          const result = importBalanceCsv(await file.text());
+          const message = result.error || `已导入 ${result.applied} 个数值${result.skipped ? `，跳过 ${result.skipped} 项` : ""}。新数值会从下一局开始生效。`;
+          showHome(message);
+        } catch (_) {
+          showHome("数值表导入失败，请确认使用的是 CSV，并且包含 key 和 value 两列。");
+        } finally {
+          balanceFile.value = "";
+        }
+      });
+      window.addEventListener("dblclick", pulse);
+
+      resize();
+      draw();
+      showHome();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+# Dependencies and linked runtime packages
+node_modules/
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+
+# Generated previews from spreadsheet rendering
+outputs/**/*.png
+
+# Keep the editable balance workbook and importable CSV
+!outputs/
+!outputs/game_balance/
+!outputs/game_balance/*.xlsx
+!outputs/game_balance/*.csv

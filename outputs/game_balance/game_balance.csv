@@ -1,0 +1,60 @@
+key,value,category,display_name,min,max,notes
+account_initial_xp_need,45,账号成长,账号初始升级所需经验,1,1000,越低越快获得账号技能点
+account_reward_min,50,账号成长,单局结算账号经验最低值,0,10000,低分局保底成长
+account_reward_score_divisor,8,账号成长,积分换账号经验的除数,1,1000,越低，分数给的账号经验越多
+account_reward_player_level,22,账号成长,局内等级结算经验系数,0,1000,鼓励局内升级
+account_reward_wave,12,账号成长,波次结算经验系数,0,1000,鼓励撑到高波次
+account_xp_growth_multiplier,1.18,账号成长,账号升级需求成长倍率,1,3,后续账号等级经验曲线
+account_xp_growth_add,18,账号成长,账号升级需求成长加值,0,1000,后续账号等级经验曲线
+run_initial_xp_need,42,局内成长,局内初始升级所需经验,1,1000,越低越频繁三选一
+run_xp_growth_multiplier,1.18,局内成长,局内升级需求成长倍率,1,3,局内后续升级曲线
+run_xp_growth_add,18,局内成长,局内升级需求成长加值,0,1000,局内后续升级曲线
+wave_score_divisor,2200,波次,每多少积分提升 1 波,100,100000,越低敌人越快变强
+enemy_elite_wave_start,3,敌机生成,精英敌机出现的最低波次,1,100,大于该波次才可能出现精英
+enemy_elite_roll_threshold,0.82,敌机生成,精英敌机随机阈值,0,1,越低精英越多
+enemy_zig_roll_threshold,0.55,敌机生成,Z 字敌机随机阈值,0,1,越低 Z 字敌机越多
+enemy_hp_elite_base,4,敌机血量,精英敌机基础血量,1,1000,精英耐久
+enemy_hp_elite_wave_multiplier,0.65,敌机血量,精英敌机波次血量系数,0,100,随波次成长
+enemy_hp_zig_base,2,敌机血量,Z 字敌机基础血量,1,1000,中型敌机耐久
+enemy_hp_zig_wave_divisor,4,敌机血量,Z 字敌机波次血量除数,1,1000,越低成长越快
+enemy_hp_drone_base,1,敌机血量,普通敌机基础血量,1,1000,普通敌机耐久
+enemy_hp_drone_wave_divisor,5,敌机血量,普通敌机波次血量除数,1,1000,越低成长越快
+enemy_speed_elite_base,44,敌机速度,精英敌机基础速度,0,2000,像素/秒
+enemy_speed_zig_base,74,敌机速度,Z 字敌机基础速度,0,2000,像素/秒
+enemy_speed_drone_base,58,敌机速度,普通敌机基础速度,0,2000,像素/秒
+enemy_speed_wave_multiplier,4,敌机速度,敌机速度波次加成,0,200,每波增加速度
+enemy_fire_initial_elite,0.6,敌机弹幕,精英初始开火倒计时,0,10,越低越早开火
+enemy_fire_initial_zig,1.25,敌机弹幕,Z 字敌机初始开火倒计时,0,10,越低越早开火
+enemy_fire_initial_drone,1.6,敌机弹幕,普通敌机初始开火倒计时,0,10,越低越早开火
+enemy_fire_reset_elite,0.95,敌机弹幕,精英连续开火间隔,0.01,20,越低弹幕越密
+enemy_fire_reset_base,1.55,敌机弹幕,普通/Z 字连续开火基础间隔,0.01,20,越低弹幕越密
+enemy_fire_reset_random,0.75,敌机弹幕,普通/Z 字连续开火随机间隔,0,20,随机浮动范围
+enemy_bullet_speed_elite,220,敌机弹幕,精英敌弹速度,0,3000,像素/秒
+enemy_bullet_speed_base,175,敌机弹幕,普通敌弹基础速度,0,3000,像素/秒
+enemy_bullet_speed_wave_multiplier,2.5,敌机弹幕,普通敌弹波次速度加成,0,200,每波增加敌弹速度
+spawn_rate_min,0.16,敌机生成,敌机最短生成间隔,0.01,10,越低敌机越密
+spawn_rate_base,0.72,敌机生成,敌机基础生成间隔,0.01,20,越低敌机越密
+spawn_rate_wave_multiplier,0.045,敌机生成,波次降低生成间隔系数,0,1,越高高波次越密
+extra_spawn_wave,5,敌机生成,额外生成开始波次,1,100,高波次双刷敌机
+extra_spawn_chance,0.66,敌机生成,额外生成随机阈值,0,1,越低额外生成越频繁
+player_fire_interval_base,0.095,玩家火力,玩家基础开火间隔,0.01,5,越低射速越快
+player_fire_interval_min,0.032,玩家火力,玩家最小开火间隔,0.001,1,限制极限射速
+player_main_bullet_speed,760,玩家火力,主弹速度,0,5000,像素/秒
+player_side_bullet_speed,650,玩家火力,侧弹速度,0,5000,像素/秒
+player_main_bullet_damage_scale,1.25,玩家火力,主弹伤害倍率,0,100,越高主弹越强
+player_side_bullet_damage_scale,1,玩家火力,侧弹伤害倍率,0,100,越高侧弹越强
+player_lane_bullet_damage_scale,0.9,玩家火力,额外弹道伤害倍率,0,100,弹道加一后的子弹倍率
+kill_score_elite,320,击杀奖励,精英击杀基础分,0,100000,再乘连击
+kill_score_zig,170,击杀奖励,Z 字敌机击杀基础分,0,100000,再乘连击
+kill_score_drone,110,击杀奖励,普通敌机击杀基础分,0,100000,再乘连击
+kill_xp_elite_base,56,击杀奖励,精英击杀经验基础值,0,10000,局内经验
+kill_xp_elite_wave,5,击杀奖励,精英击杀经验波次加成,0,1000,局内经验
+kill_xp_zig_base,34,击杀奖励,Z 字敌机击杀经验基础值,0,10000,局内经验
+kill_xp_zig_wave,2.5,击杀奖励,Z 字敌机击杀经验波次加成,0,1000,局内经验
+kill_xp_drone_base,22,击杀奖励,普通敌机击杀经验基础值,0,10000,局内经验
+kill_xp_drone_wave,1.5,击杀奖励,普通敌机击杀经验波次加成,0,1000,局内经验
+kill_charge_elite,22,击杀奖励,精英击杀脉冲充能,0,100,越高越快放脉冲
+kill_charge_normal,11,击杀奖励,普通/Z 字击杀脉冲充能,0,100,越高越快放脉冲
+pulse_kill_xp_base,8,脉冲,脉冲击杀经验基础值,0,10000,脉冲清屏时掉落经验
+pulse_kill_xp_wave,1.5,脉冲,脉冲击杀经验波次加成,0,1000,脉冲清屏时掉落经验
+pulse_score_per_enemy,40,脉冲,脉冲每个敌人基础分,0,100000,再乘连击和脉冲倍率
